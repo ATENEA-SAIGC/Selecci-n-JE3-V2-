@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JE3 — Proceso de Selección (Explicado)</title>
+    <!-- Cargar Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cargar D3.js -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- Configuración de Tailwind y Estilos Personalizados -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        indigo: {
+                            '700': '#4338CA',
+                            '800': '#3730A3',
+                            '900': '#312E81',
+                        }
+                    }
+                },
+            },
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            scroll-behavior: smooth;
+        }
+        /* Estilos para los gráficos D3 */
+        .d3-node rect {
+            fill: #E0E7FF; /* indigo-100 */
+            stroke: #4338CA; /* indigo-700 */
+            stroke-width: 2px;
+        }
+        .d3-node text {
+            font-size: 12px;
+            fill: #312E81; /* indigo-900 */
+            font-weight: 500;
+        }
+        .d3-link {
+            stroke: #6B7280; /* gray-500 */
+            stroke-width: 2px;
+            fill: none;
+        }
+        .d3-arrowhead {
+            fill: #6B7280; /* gray-500 */
+        }
+        .d3-bar-label {
+            fill: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-anchor: middle;
+        }
+        /* Estilos para el scrollspy del menú */
+        .nav-link.active {
+            background-color: #E0E7FF; /* indigo-100 */
+            color: #312E81; /* indigo-900 */
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Encabezado -->
+    <header class="bg-indigo-800 text-white p-6 shadow-lg rounded-b-lg">
+        <h1 class="text-3xl font-bold">Jóvenes a la E (JE3) — Proceso de Selección</h1>
+        <p class="text-lg text-indigo-200 mt-1">Explicación del proceso de habilitación, puntuación y asignación</p>
+    </header>
+
+    <!-- Contenedor Principal (Menú Lateral + Contenido) -->
+    <div class="container mx-auto max-w-7xl mt-8">
+        <div class="flex flex-col md:flex-row">
+
+            <!-- Menú Lateral de Navegación -->
+            <nav id="sidebar" class="w-full md:w-1/4 lg:w-1/5 p-4 md:sticky md:top-8 md:self-start md:h-[calc(100vh-4rem)] md:overflow-y-auto">
+                <h3 class="font-semibold text-gray-500 uppercase tracking-wide mb-3">Contenido</h3>
+                <ul class="space-y-2" id="nav-links">
+                    <li><a href="#s1" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">1. Visión General</a></li>
+                    <li><a href="#s2" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">2. Datos de Entrada</a></li>
+                    <li><a href="#s3" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">3. Habilitación (A–I)</a></li>
+                    <li><a href="#s4" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">4. Puntuación</a></li>
+                    <li><a href="#s5" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">5. Ordenamiento</a></li>
+                    <li><a href="#s6" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">6. Reglas Específicas IES</a></li>
+                    <li><a href="#s7" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">7. Asignación de Cupos</a></li>
+                    <li><a href="#s8" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">8. Estados Finales</a></li>
+                    <li><a href="#s9" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">9. Lista de Espera</a></li>
+                    <li><a href="#s10" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">10. Puestos</a></li>
+                    <li><a href="#s11" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">11. Flujo de Ejecución</a></li>
+                    <li><a href="#s12" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">12. Snippets Clave</a></li>
+                    <li><a href="#s13" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">13. Glosario</a></li>
+                    <li><a href="#s14" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">14. Preguntas Frecuentes</a></li>
+                    <li><a href="#s15" class="nav-link block px-3 py-2 rounded-md text-gray-700 hover:bg-gray-200">15. Licencia</a></li>
+                </ul>
+            </nav>
+
+            <!-- Contenido Principal -->
+            <main class="w-full md:w-3/4 lg:w-4/5 p-4 md:p-8 bg-white rounded-lg shadow-md">
+                
+                <!-- Sección 1: Visión General -->
+                <section id="s1" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">1. Visión General del Proceso</h2>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                        <li><strong>Cargue de insumos:</strong> Se abre el archivo con los datos de la convocatoria y la oferta educativa.</li>
+                        <li><strong>Habilitación:</strong> Se verifica, <strong>regla por regla</strong>, si cada aspirante cumple requisitos mínimos (criterios <strong>A</strong> a <strong>I</strong>).</li>
+                        <li><strong>Puntuación:</strong> A quienes quedaron habilitados se les asigna un puntaje por <strong>vulnerabilidad estructural</strong>, <strong>vulnerabilidad económica</strong>, <strong>mérito académico</strong> y <strong>trayectorias</strong>.</li>
+                        <li><strong>Ordenamiento y desempates:</strong> Se ordena a las personas por puntaje y, si hay empates, se aplican reglas de desempate y, en último caso, <strong>sorteo con semilla fija</strong> (reproducible).</li>
+                        <li><strong>Asignación de cupos por oferta:</strong> Se recorre cada persona (en su orden), se miran sus opciones por <strong>prioridad</strong> y la existencia de cupos, con preferencia por la <strong>misma localidad</strong>.</li>
+                        <li><strong>Estados de elegibilidad:</strong> Cada persona-oferta queda como <strong>ELEGIBLE</strong>, <strong>LISTA_ESPERA</strong>, <strong>DISPONIBLE</strong>, <strong>INACTIVO</strong> o <strong>NO_ELEGIBLE</strong>, según corresponda.</li>
+                        <li><strong>Lista de espera:</strong> Se calculan cupos para lista de espera y se repite una asignación controlada.</li>
+                        <li><strong>Puestos:</strong> Se numera el <strong>puesto</strong> final dentro de cada programa/oferta.</li>
+                    </ol>
+                    <p class="mt-4 bg-indigo-50 p-4 rounded-lg text-indigo-800">
+                        Al final se obtiene, para cada aspirante y cada oferta a la que aplicó, un <strong>estado</strong> y, si aplica, su <strong>puesto</strong> y <strong>fuente de asignación</strong>.
+                    </p>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 2: Datos de Entrada -->
+                <section id="s2" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">2. Datos de Entrada (Lo mínimo que hay que saber)</h2>
+                    <p class="mb-4">Al cargar los insumos se obtienen 3 tablas principales:</p>
+                    <ul class="list-disc list-inside space-y-3">
+                        <li><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">BASE_OFERTA_FDL</code>: Cupos por programa/oferta, tipo de oferta y fuente de financiación (incluye localidad, si aplica).</li>
+                        <li><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3</code>: Una fila por persona (base anonimizada) con resultados de cruces externos: educación previa, SISBÉN, pruebas Saber 11, etc.</li>
+                        <li><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_PER_OFERTA</code>: Las <strong>opciones</strong> a las que se inscribió cada persona, con su <strong>prioridad</strong> (1, 2, 3…) y marcas como <strong>UAESP</strong> cuando aplica.</li>
+                    </ul>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 3: Habilitación -->
+                <section id="s3" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">3. Habilitación: Requisitos A–I (Secuencial)</h2>
+                    <p class="mb-4">La habilitación es <strong>secuencial</strong>: la primera regla que no se cumple <strong>inhabilita</strong> a la persona.</p>
+                    
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">📌 Ejemplo de cálculo de edad</h3>
+                    <p class="mb-2">Se calcula la <strong>edad</strong> al <strong>13-may-2025</strong> (cierre de convocatoria) para el <strong>criterio C</strong> (máximo 28 años).</p>
+                    <!-- Bloque de Código R -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code>JE3$CORTE_EDAD <- as.integer(
+  age_calc(as.Date(JE3$FECHA_NACIMIENTO, "%Y-%m-%d"),
+           enddate = as.Date("2025-05-13"),
+           units = "years",
+           precise = TRUE)
+)</code></pre>
+                    
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio A — Bachiller de Bogotá o validación en Bogotá</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si <strong>no</strong> hay registro de grado ni Saber 11 → <strong>no habilitado</strong>.</li>
+                        <li>Si validó en Bogotá pero el puntaje es <strong>&lt; 30</strong> o no rindió en Bogotá → <strong>no habilitado</strong>.</li>
+                        <li>Si todo está en regla → <strong>HABILITADO_A</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio B — Presentó Saber 11/ICFES</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si no tiene periodo de Saber 11 → <strong>NO_HABILITADO</strong>.</li>
+                        <li>Si sí → <strong>HABILITADO_B</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio C — Edad ≤ 28 años</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Edad > 28 → <strong>NO_HABILITADO</strong>; de lo contrario → <strong>HABILITADO_C</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio D — Situación TYT/SENA en el último año</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Se contemplan combinaciones de <strong>matrícula reciente TYT</strong> y si la persona <strong>se graduó</strong> o está en el <strong>SENA</strong>.</li>
+                        <li>Ciertas combinaciones inhabilitan (p.ej., <strong>matriculado, no graduado, sin SENA</strong>).</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio E — No cursar carrera profesional en el último año</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si hay <strong>matrícula reciente</strong> en superior universitario → <strong>NO_HABILITADO</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio F — No ser egresado profesional</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si es <strong>graduado universitario</strong> (o con especialización universitaria) → <strong>NO_HABILITADO</strong>.</li>
+                    </ul>
+                    
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio G — Inscripción en SICORE</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li><strong>No aplica</strong> (todo el universo proviene de SICORE).</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio H — No haber sido beneficiario previo / otros fondos</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si aparece como beneficiario previo de <strong>JU/UTC/fondos</strong> → <strong>NO_HABILITADO</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Criterio I — Identidad (RNEC)</h3>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Si RNEC reporta inconsistencia → <strong>NO_HABILITADO</strong>.</li>
+                    </ul>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">Secuencia de Inhabilitación</h3>
+                    <p class="mb-2">La <strong>primera</strong> regla que falla define el motivo de inhabilitación. Si ninguna falla → <strong>HABILITADO</strong>.</p>
+                    <!-- Bloque de Código R (SQL) -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code>JE3 <- sqldf("SELECT *,
+  CASE
+    WHEN HABILITADO_A != 'HABILITADO' THEN 'INHABILITA_REQUISITO_A'
+    WHEN HABILITADO_B != 'HABILITADO' THEN 'INHABILITA_REQUISITO_B'
+    WHEN HABILITADO_C != 'HABILITADO' THEN 'INHABILITA_REQUISITO_C'
+    WHEN HABILITADO_D != 'HABILITADO' THEN 'INHABILITA_REQUISITO_D'
+    WHEN HABILITADO_E != 'HABILITADO' THEN 'INHABILITA_REQUISITO_E'
+    WHEN HABILITADO_F != 'HABILITADO' THEN 'INHABILITA_REQUISITO_F'
+    WHEN HABILITADO_H != 'HABILITADO' THEN 'INHABILITA_REQUISITO_H'
+    WHEN HABILITADO_I != 'HABILITADO' THEN 'INHABILITA_REQUISITO_I'
+    ELSE 'HABILITADO' END AS HABILITADO
+  FROM JE3")</code></pre>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 4: Puntuación -->
+                <section id="s4" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">4. Puntuación (Para Habilitados)</h2>
+                    <p class="mb-4">Se suman 4 criterios para obtener el <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">PUNTAJE_GLOBAL</code> (máximo 100 puntos).</p>
+                    
+                    <!-- Contenedor del Gráfico D3 de Puntuación -->
+                    <div class="my-6 p-4 border border-gray-200 rounded-lg shadow-sm bg-white">
+                        <h4 class="text-lg font-semibold text-center text-indigo-800 mb-3">Composición del Puntaje Máximo (100 Pts)</h4>
+                        <div id="chart-puntuacion" class="w-full"></div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-6 mt-6">
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h3 class="text-xl font-semibold text-indigo-800 mb-2">4.1 Vulnerabilidad Estructural (Máx. 15 pts)</h3>
+                            <p><strong>Acumulable</strong>. Suma puntos por: ser mujer, ser madre/padre, identidad de género, pertenencia étnica, víctima, discapacidad, etc. Si la suma supera 15, se <strong>topa</strong> en <strong>15</strong>.</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h3 class="text-xl font-semibold text-indigo-800 mb-2">4.2 Vulnerabilidad Económica (Máx. 40 pts)</h3>
+                            <p><strong>No acumulable</strong>. Con <strong>SISBÉN IV</strong>: A=40, B=30, C=20. <strong>Sin SISBÉN</strong>: se miran señales alternativas (colegio oficial rural, etc.) y se asigna un solo bloque (40/30/15/0).</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h3 class="text-xl font-semibold text-indigo-800 mb-2">4.3 Mérito Académico (Máx. 40 pts)</h3>
+                            <p>Para <strong>≥ 2016-1</strong> se usa el <strong>percentil nacional</strong> Saber 11 (100 → 40 pts; 95-99 → 35; …). Para <strong>&lt; 2016-1</strong> se usa el <strong>puesto</strong> (1-10 → 40; 11-50 → 35; …).</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                            <h3 class="text-xl font-semibold text-indigo-800 mb-2">4.4 Trayectorias (Máx. 5 pts)</h3>
+                            <p><strong>No acumulable</strong>. Se otorgan <strong>5 pts</strong> si la persona participa en <strong>alguna</strong> trayectoria priorizada (UTC, Consejero de Juventud, IDRD, Parceros, etc.).</p>
+                        </div>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">4.5 Suma Total</h3>
+                    <!-- Bloque de Código R -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code>JE3$PUNTAJE_GLOBAL <-
+  JE3$CRITERIO_1_VUL_ESTRUCTURAL +
+  JE3$CRITERIO_2_VUL_ECONOMICA   +
+  JE3$CRITERIO_3_MERITO_ACADEMICO+
+  JE3$CRITERIO_4_TRAYECTORIA</code></pre>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 5: Ordenamiento -->
+                <section id="s5" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">5. Ordenamiento y Desempates</h2>
+                    <p class="mb-4">Se establece un orden estricto para todos los habilitados:</p>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                        <li><strong>Orden principal:</strong> <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">PUNTAJE_GLOBAL</code> (descendente).</li>
+                        <li><strong>Desempates sucesivos:</strong>
+                            <ul class="list-disc list-inside ml-6 mt-1 space-y-1">
+                                <li>Puntaje global de Saber 11 (desc)</li>
+                                <li>Puesto Saber 11 (asc)</li>
+                                <li>Grupo/Nivel SISBÉN (asc)</li>
+                                <li>Puntaje Vulnerabilidad estructural (desc)</li>
+                                <li>Colegio oficial (primero)</li>
+                                <li><strong>Sorteo aleatorio reproducible</strong></li>
+                            </ul>
+                        </li>
+                        <li><strong>Semilla fija del sorteo:</strong> <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">20250513</code> (fecha de cierre).</li>
+                    </ol>
+                    
+                    <p class="mt-4 mb-2">El <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_LLAVE_PER</code> es el <strong>orden final</strong> de las personas (llave de recorrido).</p>
+                    <!-- Bloque de Código R (SQL) -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code>set.seed(20250513)
+JE3$SEMILLA <- JE3$ID_PERSONA[sample(length(JE3$ID_PERSONA))]
+
+JE3 <- sqldf("SELECT
+  ROW_NUMBER() OVER (ORDER BY
+    PUNTAJE_GLOBAL DESC,
+    SABER11_PUNTAJE_GLOBAL DESC,
+    SABER11_PUESTO ASC,
+    SISBEN4_Grupo ASC,
+    SISBEN4_Nivel ASC,
+    CRITERIO_1_VUL_ESTRUCTURAL DESC,
+    ORDENAMIENTO_D ASC,
+    SEMILLA ASC
+  ) AS JE3_LLAVE_PER, * FROM JE3")</code></pre>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 6: Reglas IES -->
+                <section id="s6" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">6. Reglas Específicas de IES/Programa (Admisión Mínima)</h2>
+                    <p class="mb-4">Para ciertos programas, hay <strong>mínimos de SABER 11</strong>. Ejemplo <strong>Universidad de los Andes</strong>:</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Ingenierías y Economía: <strong>≥ 370</strong> puntos.</li>
+                        <li>Otros programas: <strong>≥ 350</strong> puntos.</li>
+                    </ul>
+                    <p class="mt-3">Quien no cumple queda <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">“2-INHABILITA_CRITERIO_IES”</code> en esa opción; lo demás sigue igual.</p>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 7: Asignación de Cupos -->
+                <section id="s7" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">7. Asignación de Cupos (Persona → Opciones por Prioridad)</h2>
+                    <p class="mb-4">Se hace un <strong>recorrido por persona</strong> (según <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_LLAVE_PER</code>). Para cada persona:</p>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                        <li>Se toman sus <strong>opciones</strong> (<code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_PER_OFERTA</code>) ordenadas por <strong><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">PRIORIDAD</code></strong>.</li>
+                        <li>Para cada opción se consulta la <strong>oferta</strong> (<code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">BASE_OFERTA_FDL</code>) y los <strong>cupos disponibles</strong> (<code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">CUPOS_CONTROL</code>).</li>
+                        <li><strong>Preferencia por localidad:</strong> Si hay cupo en la <strong>misma localidad</strong> de la persona, se usa; si no, se evalúa la oferta <strong>sin localidad</strong>.</li>
+                        <li><strong>Si hay cupo:</strong>
+                            <ul class="list-disc list-inside ml-6 mt-1 space-y-1">
+                                <li>Si la opción es <strong>UAESP + GENERAL</strong>, se asigna con esa marca.</li>
+                                <li>Si es <strong>GENERAL</strong> o <strong>RECOMPOSICIÓN</strong>, se asigna con la fuente correspondiente.</li>
+                                <li>Se <strong>descuenta</strong> el cupo en <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">CUPOS_CONTROL</code>.</li>
+                                <li>Se marca la opción elegida como <strong>ELEGIBLE</strong> y el resto de opciones de la persona como <strong>“-”</strong> (no elegidas).</li>
+                            </ul>
+                        </li>
+                        <li>Si no hay cupo en esa prioridad, se intenta con la siguiente prioridad.</li>
+                    </ol>
+                    <p class="mt-4"><strong>Resultado por persona-oferta</strong> (<code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_PER_OFERTA</code>): <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">ELEGIBLE</code>, <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">ASIGNACION</code>, <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">N_REG_OFERTA</code> y <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">ESTADO_ELEGIBLE</code>.</p>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 8: Estados Finales -->
+                <section id="s8" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">8. Estados Finales de Cada Persona-Oferta</h2>
+                    <ul class="list-none space-y-2">
+                        <li><span class="font-semibold inline-block w-32 text-right mr-2 text-green-600">ELEGIBLE:</span> Recibió cupo en la asignación principal.</li>
+                        <li><span class="font-semibold inline-block w-32 text-right mr-2 text-blue-600">LISTA_ESPERA:</span> Recibió cupo de lista de espera.</li>
+                        <li><span class="font-semibold inline-block w-32 text-right mr-2 text-yellow-600">DISPONIBLE:</span> Habilitado, pero <strong>sin cupo</strong> en la pasada principal.</li>
+                        <li><span class="font-semibold inline-block w-32 text-right mr-2 text-gray-500">INACTIVO:</span> Opciones descendentes de alguien ya asignado en una anterior.</li>
+                        <li><span class="font-semibold inline-block w-32 text-right mr-2 text-red-600">NO_ELEGIBLE:</span> No cumple habilitación, reglas IES, o la <strong>prioridad > 3</strong>.</li>
+                    </ul>
+                    <p class="mt-4">Además se crea un campo <strong><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">RESULTADO</code></strong> para TIC: <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">RESULTADO</code> = <strong>ELEGIBLE</strong> / <strong>LISTA_ESPERA</strong>; en otro caso → <strong>NO_ELEGIBLE</strong>.</p>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 9: Lista de Espera -->
+                <section id="s9" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">9. Lista de Espera (Cálculo y Asignación)</h2>
+                    <ol class="list-decimal list-inside space-y-2 text-gray-700">
+                        <li>Se parte de los <strong>DISPONIBLES</strong> tras la primera asignación.</li>
+                        <li>Se definen <strong>cupos de lista de espera</strong> (<code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">CUPOS_ASIGNADOS_LP</code>):
+                            <ul class="list-disc list-inside ml-6 mt-1 space-y-1">
+                                <li>Si la oferta tiene <strong>≤ 3</strong> cupos, la lista de espera es el <strong>doble</strong>.</li>
+                                <li>Si es <strong>> 3</strong>, la lista de espera es <strong>igual</strong> a los cupos.</li>
+                            </ul>
+                        </li>
+                        <li>Se repite un <strong>recorrido similar</strong> al de la asignación principal.</li>
+                        <li>El estado resultante en estas asignaciones pasa a <strong>LISTA_ESPERA</strong>.</li>
+                    </ol>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 10: Puestos -->
+                <section id="s10" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">10. Puestos Dentro de Cada Programa/Oferta</h2>
+                    <p class="mb-4">Consolida <strong>ELEGIBLES</strong>, <strong>LISTA_ESPERA</strong> y <strong>DISPONIBLES</strong> y asigna <strong><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">PUESTO</code></strong> por programa/oferta:</p>
+                    <ul class="list-disc list-inside ml-4 space-y-1">
+                        <li>Se priorizan: (1) ELEGIBLES, (2) LISTA_ESPERA, (3) resto.</li>
+                        <li>Luego el orden dentro de cada bloque usa <code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">JE3_LLAVE_PER</code> (el orden global).</li>
+                    </ul>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 11: Flujo de Ejecución -->
+                <section id="s11" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">11. Flujo de Ejecución (Visualizado)</h2>
+                    <p class="mb-4 text-center text-gray-600">Representación gráfica del proceso completo de selección y asignación.</p>
+                    <!-- Contenedor del Gráfico D3 de Flujo -->
+                    <div id="chart-flujo-container" class="w-full p-4 border border-gray-200 rounded-lg shadow-sm bg-white overflow-x-auto">
+                        <div id="chart-flujo" class="min-w-[700px]"></div>
+                    </div>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 12: Snippets Clave -->
+                <section id="s12" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">12. Snippets Clave (Explicados)</h2>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">12.1 Semilla y desempates reproducibles</h3>
+                    <p class="mb-2">Este “sorteo” <strong>solo se usa</strong> si persisten empates tras aplicar todas las reglas.</p>
+                    <!-- Bloque de Código R -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code>set.seed(20250513)                  # Fija la semilla (fecha de cierre) para que el sorteo sea replicable
+JE3$SEMILLA <- JE3$ID_PERSONA[      # Vector de “sorteo”: reordena los IDs para romper empates al final
+  sample(length(JE3$ID_PERSONA))
+]</code></pre>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">12.2 Preferencia por localidad (elección de registro de oferta)</h3>
+                    <p class="mb-2">Pseudocódigo equivalente a lo que hace el script en R:</p>
+                    <!-- Bloque de Pseudocódigo -->
+                    <pre class="bg-gray-100 text-gray-700 p-4 rounded-lg border border-gray-300 text-sm">
+<code>1) Filtra la oferta con CUPOS_CONTROL > 0
+2) Si la persona tiene localidad:
+    2a) busca un registro de oferta en esa misma localidad
+    2b) si existe, usa el de menor N_REG_OFERTA
+    2c) si no existe, usa el registro “sin localidad” de menor N_REG_OFERTA
+3) Si la persona no tiene localidad: usa el registro “sin localidad” de menor N_REG_OFERTA
+</code></pre>
+                    <p class="mt-2"><code class="bg-gray-200 text-indigo-700 px-2 py-0.5 rounded-md">N_REG_OFERTA</code> funciona como <strong>desempatador</strong> interno dentro de una misma oferta.</p>
+
+                    <h3 class="text-xl font-semibold text-indigo-800 mb-2 mt-6">12.3 Reglas mínimas de admisión por IES (ej. Uniandes)</h3>
+                    <p class="mb-2">Si no cumple el puntaje mínimo de admisión de la IES <strong>para ese programa</strong>, esa opción queda <strong>inhabilitada</strong>, pero <strong>otras opciones</strong> del aspirante siguen vigentes.</p>
+                    <!-- Bloque de Código R -->
+                    <pre class="bg-gray-800 text-green-300 p-4 rounded-lg overflow-x-auto text-sm shadow-inner">
+<code># Ingenierías y Economía (>= 370)
+TMP_ELEGIBLE[
+  TMP_ELEGIBLE$CODIGO_SNIES_IES==1813 &
+  TMP_ELEGIBLE$CODIGO_SNIES_PROGRAMA %in% c(91142,1539,1541,4690,1535) &
+  !is.na(TMP_ELEGIBLE$SABER11_PUNTAJE_GLOBAL) &
+  TMP_ELEGIBLE$SABER11_PUNTAJE_GLOBAL >= 370,
+  "HABILITADO_IES"
+] <- "1-HABILITADO"
+
+# Otros (>= 350); lo demás: "2-INHABILITA_CRITERIO_IES"</code></pre>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 13: Glosario -->
+                <section id="s13" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">13. Glosario</h2>
+                    <ul class="list-disc list-inside space-y-2">
+                        <li><strong>Habilitado:</strong> Cumple requisitos mínimos A–I.</li>
+                        <li><strong>Puntaje global:</strong> Suma de 4 criterios (máx. 100).</li>
+                        <li><strong>Prioridad:</strong> Orden de preferencias declarado por el aspirante (1 es la más alta).</li>
+                        <li><strong>UAESP:</strong> Marca especial que, con oferta <strong>GENERAL</strong>, puede activar una asignación directa.</li>
+                        <li><strong>Fuente:</strong> Origen del cupo (GENERAL, RECOMPOSICIÓN, etc.).</li>
+                        <li><strong>Lista de espera:</strong> Cupos adicionales para cubrir desistimientos/no matriculados.</li>
+                        <li><strong>Puesto:</strong> Orden final del aspirante dentro del programa/oferta.</li>
+                    </ul>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 14: Preguntas Frecuentes -->
+                <section id="s14" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">14. Preguntas Frecuentes (FAQ)</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-semibold text-lg text-indigo-800">¿Quién decide en un empate total?</h4>
+                            <p>El sistema usa una <strong>semilla fija</strong> para un sorteo final, por lo que el resultado es <strong>reproducible</strong>.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-lg text-indigo-800">¿Qué pasa si no hay cupo en mi prioridad 1?</h4>
+                            <p>El algoritmo intenta con tu <strong>prioridad 2</strong> (y así sucesivamente), respetando la preferencia por <strong>localidad</strong> cuando existe.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-lg text-indigo-800">¿Puedo quedar no habilitado para una IES y seguir compitiendo por otra?</h4>
+                            <p><strong>Sí.</strong> Las <strong>reglas de IES</strong> aplican <strong>por programa</strong>. Puedes no cumplir en uno y, sin embargo, <strong>sí</strong> cumplir en otro.</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold text-lg text-indigo-800">¿La lista de espera es igual en todos los casos?</h4>
+                            <p><strong>No.</strong> Si una oferta tiene <strong>≤ 3</strong> cupos, la lista de espera es el <strong>doble</strong>. Si tiene <strong>> 3</strong>, la lista de espera es <strong>igual</strong>.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <hr class="my-12 border-gray-200">
+
+                <!-- Sección 15: Licencia -->
+                <section id="s15" class="mb-12 scroll-mt-20">
+                    <h2 class="text-3xl font-bold text-indigo-900 mb-4 border-b-2 border-indigo-100 pb-2">15. Licencia y Contacto</h2>
+                    <p class="text-gray-600">Este material explica a alto nivel el proceso de selección en JE3 – Bogotá, con base en el script operativo en R.</p>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center p-6 mt-12 bg-gray-100 text-gray-500 text-sm">
+        <p>Documentación generada como explicación no técnica del proceso JE3.</p>
+    </footer>
+
+    <!-- Script para Gráficos D3 y Scrollspy -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            // --- Gráfico 1: Composición del Puntaje (Sección 4) ---
+            function drawScoreChart() {
+                const data = [
+                    { name: "V. Económica", value: 40, color: "#4338CA" }, // indigo-700
+                    { name: "Mérito Académico", value: 40, color: "#4F46E5" }, // indigo-600
+                    { name: "V. Estructural", value: 15, color: "#6366F1" }, // indigo-500
+                    { name: "Trayectorias", value: 5, color: "#818CF8" }  // indigo-400
+                ];
+
+                const width = d3.select("#chart-puntuacion").node().getBoundingClientRect().width;
+                const height = 60;
+                const margin = { top: 0, right: 20, bottom: 0, left: 20 };
+                const chartWidth = width - margin.left - margin.right;
+
+                const svg = d3.select("#chart-puntuacion")
+                    .append("svg")
+                    .attr("width", width)
+                    .attr("height", height)
+                    .attr("viewBox", `0 0 ${width} ${height}`)
+                    .append("g")
+                    .attr("transform", `translate(${margin.left},${margin.top})`);
+
+                const xScale = d3.scaleLinear()
+                    .domain([0, 100])
+                    .range([0, chartWidth]);
+
+                let currentX = 0;
+                const bars = svg.selectAll(".bar")
+                    .data(data)
+                    .enter();
+
+                bars.append("rect")
+                    .attr("x", d => {
+                        const xPos = xScale(currentX);
+                        currentX += d.value;
+                        return xPos;
+                    })
+                    .attr("y", 0)
+                    .attr("width", d => xScale(d.value))
+                    .attr("height", height)
+                    .attr("fill", d => d.color)
+                    .attr("stroke", "#ffffff")
+                    .attr("stroke-width", 2);
+
+                currentX = 0; // Reset for labels
+                bars.append("text")
+                    .attr("class", "d3-bar-label")
+                    .attr("x", d => {
+                        const xPos = xScale(currentX + d.value / 2);
+                        currentX += d.value;
+                        return xPos;
+                    })
+                    .attr("y", height / 2)
+                    .attr("dy", "0.35em")
+                    .text(d => `${d.name} (${d.value} pts)`);
+            }
+
+            // --- Gráfico 2: Flujo de Ejecución (Sección 11) ---
+            function drawFlowChart() {
+                const width = 700;
+                const height = 650;
+                
+                // Definir nodos con posiciones fijas
+                const nodes = [
+                    { id: 1, x: 350, y: 50, label: "1. Insumos (OFERTA, JE3, PER_OFERTA)" },
+                    { id: 2, x: 350, y: 130, label: "2. Habilitación (Reglas A-I)" },
+                    { id: 3, x: 350, y: 210, label: "3. Puntuación (4 Criterios)" },
+                    { id: 4, x: 350, y: 290, label: "4. Ordenamiento y Desempate (JE3_LLAVE_PER)" },
+                    { id: 5, x: 350, y: 370, label: "5. Asignación Principal" },
+                    { id: 6, x: 150, y: 450, label: "ELEGIBLE (Con cupo)" },
+                    { id: 7, x: 550, y: 450, label: "DISPONIBLE (Sin cupo)" },
+                    { id: 8, x: 550, y: 530, label: "6. Cálculo Cupos Lista Espera" },
+                    { id: 9, x: 550, y: 610, label: "7. Asignación Lista Espera" },
+                    { id: 10, x: 350, y: 610, label: "LISTA_ESPERA" }
+                ];
+
+                // Definir enlaces entre nodos (por ID)
+                const links = [
+                    { source: 1, target: 2 },
+                    { source: 2, target: 3 },
+                    { source: 3, target: 4 },
+                    { source: 4, target: 5 },
+                    { source: 5, target: 6 },
+                    { source: 5, target: 7 },
+                    { source: 7, target: 8 },
+                    { source: 8, target: 9 },
+                    { source: 9, target: 10 }
+                ];
+                
+                const nodeMap = new Map(nodes.map(n => [n.id, n]));
+
+                const svg = d3.select("#chart-flujo")
+                    .append("svg")
+                    .attr("width", width)
+                    .attr("height", height)
+                    .attr("viewBox", `0 0 ${width} ${height}`);
+
+                // Definir marcador de flecha
+                svg.append("defs").append("marker")
+                    .attr("id", "arrow")
+                    .attr("viewBox", "0 -5 10 10")
+                    .attr("refX", 10)
+                    .attr("refY", 0)
+                    .attr("markerWidth", 6)
+                    .attr("markerHeight", 6)
+                    .attr("orient", "auto")
+                    .append("path")
+                    .attr("d", "M0,-5L10,0L0,5")
+                    .attr("class", "d3-arrowhead");
+
+                // Dibujar enlaces (líneas)
+                svg.selectAll(".d3-link")
+                    .data(links)
+                    .enter().append("line")
+                    .attr("class", "d3-link")
+                    .attr("x1", d => nodeMap.get(d.source).x)
+                    .attr("y1", d => nodeMap.get(d.source).y + 25) // Salir de abajo del rect
+                    .attr("x2", d => nodeMap.get(d.target).x)
+                    .attr("y2", d => nodeMap.get(d.target).y - 25) // Entrar por arriba del rect
+                    .attr("marker-end", "url(#arrow)");
+
+                // Dibujar nodos (rect + text)
+                const nodeGroup = svg.selectAll(".d3-node")
+                    .data(nodes)
+                    .enter().append("g")
+                    .attr("class", "d3-node")
+                    .attr("transform", d => `translate(${d.x}, ${d.y})`);
+
+                const rectWidth = 250;
+                const rectHeight = 50;
+
+                nodeGroup.append("rect")
+                    .attr("x", -rectWidth / 2)
+                    .attr("y", -rectHeight / 2)
+                    .attr("width", rectWidth)
+                    .attr("height", rectHeight)
+                    .attr("rx", 5) // Bordes redondeados
+                    .attr("ry", 5);
+
+                nodeGroup.append("text")
+                    .attr("text-anchor", "middle")
+                    .attr("dy", "0.35em")
+                    .text(d => d.label);
+            }
+            
+            // --- Scrollspy para el menú lateral ---
+            function setupScrollspy() {
+                const sections = d3.selectAll("section[id]");
+                const navLinks = d3.selectAll(".nav-link");
+
+                function onScroll() {
+                    const scrollPosition = window.scrollY || document.documentElement.scrollTop;
+                    
+                    sections.each(function() {
+                        const section = d3.select(this);
+                        const id = section.attr("id");
+                        const top = section.node().offsetTop - 100; // Offset de 100px
+                        const bottom = top + section.node().offsetHeight;
+
+                        if (scrollPosition >= top && scrollPosition < bottom) {
+                            navLinks.classed("active", false);
+                            d3.select(`.nav-link[href="#${id}"]`).classed("active", true);
+                        }
+                    });
+                }
+
+                window.addEventListener("scroll", onScroll);
+                onScroll(); // Llamar una vez para estado inicial
+            }
+
+            // --- Ejecutar todo ---
+            try {
+                drawScoreChart();
+            } catch (e) {
+                console.error("Error drawing score chart:", e);
+                d3.select("#chart-puntuacion").text("Error al cargar el gráfico de puntuación.");
+            }
+
+            try {
+                drawFlowChart();
+            } catch (e) {
+                console.error("Error drawing flow chart:", e);
+                d3.select("#chart-flujo").text("Error al cargar el gráfico de flujo.");
+            }
+
+            try {
+                setupScrollspy();
+            } catch (e) {
+                console.error("Error setting up scrollspy:", e);
+            }
+        });
+    </script>
+</body>
+</html>
